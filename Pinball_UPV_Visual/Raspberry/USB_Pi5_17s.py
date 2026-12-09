@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 
-RETRASO_S = 17
+RETRASO_S = 10
 SYSFS = Path("/sys")
 ESTADO = Path("/run/usb-pi5-delay/puertos.json")
 INSTALADO = Path("/usr/local/sbin/USB_Pi5_17s.py")
@@ -31,7 +31,7 @@ RuntimeDirectory=usb-pi5-delay
 RuntimeDirectoryMode=0700
 ExecStart=/usr/bin/python3 -u {INSTALADO} ciclo
 ExecStopPost=/usr/bin/python3 -u {INSTALADO} recuperar
-TimeoutStartSec=45s
+TimeoutStartSec={RETRASO_S + 35}s
 TimeoutStopSec=15s
 
 [Install]

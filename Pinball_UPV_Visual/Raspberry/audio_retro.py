@@ -41,7 +41,6 @@ class Audio:
         self.pistas = sorted((ASSETS / 'musica').glob('*.mp3'))
         self.pista = self.ultima_pista = None
         self.inicio_musica = 0.0
-        self.fin_intro = 0.0
         self.instante_bono = None
         self.nivel_musica = None
         self.secreto_activo = False
@@ -104,7 +103,7 @@ class Audio:
                 logging.warning('No se pudo reproducir %s: %s', pista.name, error)
                 continue
             self.pista = self.ultima_pista = pista
-            self.inicio_musica = max(ahora, self.fin_intro)
+            self.inicio_musica = ahora
             self.nivel_musica = 0
             logging.info('Pista de esta partida: %s', pista.name)
             return
@@ -121,7 +120,6 @@ class Audio:
             sonido = pygame.mixer.Sound(str(ruta))
             sonido.set_volume(self.volumen_efectos)
             self.canal_cuenta.stop()
-            self.fin_intro = 0.0
             self.tocar(self.canal_secreto, sonido)
         except (OSError, pygame.error) as error:
             logging.warning('No se pudo reproducir el audio del video. %s', error)
@@ -142,8 +140,8 @@ class Audio:
             self.detener()
         if cambio == 'CUENTA':
             self.tocar(self.canal_cuenta, self.intro)
-            self.fin_intro = ahora + self.intro.get_length()
         elif cambio == 'JUEGO':
+            self.canal_cuenta.stop()
             self.iniciar_musica(ahora)
         elif cambio == 'PUNTOS':
             self.instante_bono = ahora
@@ -158,5 +156,4 @@ class Audio:
             self.canal_cuenta.stop()
             self.canal_efecto.stop()
         self.pista = None
-        self.fin_intro = 0.0
         self.instante_bono = None

@@ -37,6 +37,6 @@ def crear_paquete(salida):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('salida', type=Path)
+    parser.add_argument('salida', type=Path, nargs='?', default=Path('Pinball_UPV_Publico.zip'))
     args = parser.parse_args()
     crear_paquete(args.salida)

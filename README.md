@@ -1,4 +1,4 @@
-# Proyecto Pinball UPV
+# Pinball UPV · Edición pública
 
 Software para una mesa de pinball con paletas neumáticas. La Raspberry Pi muestra la cuenta regresiva, el puntaje y el récord. La ESP32 lee los botones y sensores, controla los relés y gobierna los dos servos. Ambas placas se comunican por USB a 115200 baudios.
 
@@ -13,11 +13,11 @@ Software para una mesa de pinball con paletas neumáticas. La Raspberry Pi muest
 En la terminal de Raspberry Pi OS, desde la carpeta del repositorio:
 
 ```bash
-python3 scripts/empaquetar_raspberry.py /tmp/pinball-upv.zip
-python3 /tmp/pinball-upv.zip
+python3 scripts/empaquetar_raspberry.py
+python3 Pinball_UPV_Publico.zip
 ```
 
-El instalador comprueba el contenido del ZIP, conserva la configuración y las partidas de una instalación anterior y configura el inicio automático en el escritorio. Puede pedir permisos de administrador para instalar las dependencias del sistema. En Raspberry Pi 5 también configura el retardo USB de 17 segundos durante el arranque.
+El instalador comprueba el contenido del ZIP, conserva las partidas y los ajustes de pantalla y control, y configura el inicio automático en el escritorio. Puede pedir permisos de administrador para instalar las dependencias del sistema. En Raspberry Pi 5 configura una pausa USB de 10 segundos durante el arranque. El juego vuelve a buscar la ESP32 si se interrumpe la comunicación y ajusta la salida de audio al 100 % al abrirse.
 
 ## Programar la ESP32
 

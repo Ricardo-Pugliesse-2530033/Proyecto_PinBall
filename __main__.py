@@ -3,6 +3,7 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -39,12 +40,20 @@ def instalar_paquete(archivo, destino):
         (nuevo/'SHA256SUMS.txt').write_bytes(lista)
         respaldo = None
         if destino.exists():
-            for nombre in ('datos', 'config.json'):
-                previo = destino/'Raspberry'/nombre
-                if previo.is_dir():
-                    shutil.copytree(previo, nuevo/'Raspberry'/nombre, symlinks=True)
-                elif previo.is_file():
-                    shutil.copy2(previo, nuevo/'Raspberry'/nombre)
+            datos_previos = destino/'Raspberry/datos'
+            if datos_previos.is_dir():
+                shutil.copytree(datos_previos, nuevo/'Raspberry/datos', symlinks=True)
+            config_previa = destino/'Raspberry/config.json'
+            if config_previa.is_file():
+                ajustes = json.loads(config_previa.read_text(encoding='utf-8'))
+                if not isinstance(ajustes, dict):
+                    raise ValueError('La configuración anterior debe ser un objeto JSON.')
+                archivo_config = nuevo/'Raspberry/config.json'
+                valores = json.loads(archivo_config.read_text(encoding='utf-8'))
+                for clave in ('volumen_musica', 'volumen_efectos'):
+                    ajustes[clave] = valores[clave]
+                archivo_config.write_text(
+                    json.dumps(ajustes, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
             respaldo = destino.with_name(destino.name + '_respaldo_' + datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
             destino.rename(respaldo)
         try:
@@ -64,7 +73,7 @@ if __name__ == '__main__':
     p.add_argument('--destino', type=Path, default=Path.home()/RAIZ)
     args = p.parse_args()
     if os.name != 'posix' or os.geteuid() == 0:
-        sys.exit('Instala desde Windows con INSTALAR_RETRO.cmd o en la Raspberry desde tu usuario.')
+        sys.exit('Instala desde Windows con INSTALAR_RETRO.cmd o ejecuta Python en la Raspberry con tu usuario habitual.')
     try:
         instalar_paquete(Path(sys.argv[0]).resolve(), args.destino.absolute())
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:

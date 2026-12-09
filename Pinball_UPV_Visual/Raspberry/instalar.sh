@@ -34,6 +34,11 @@ for puerto in /dev/ttyUSB* /dev/ttyACM*; do
 done
 if [ "${1:-}" != "--solo-usb" ]; then
     /usr/bin/python3 configurar.py autoinicio
+    if /bin/sh ./volumen_100.sh; then
+        echo 'Salida de audio de la Raspberry al 100 %.'
+    else
+        echo 'La salida de audio se ajustará al abrir Pinball Visual en el escritorio.'
+    fi
     if grep -aq '^Raspberry Pi 5 Model B' /sys/firmware/devicetree/base/model 2>/dev/null; then
         if ! sudo /usr/bin/python3 "$PWD/USB_Pi5_17s.py" instalar; then
             echo 'El juego se instaló. Revisa el mensaje anterior para aplicar el retardo USB.' >&2

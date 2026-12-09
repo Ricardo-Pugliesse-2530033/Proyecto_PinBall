@@ -12,6 +12,8 @@ from puertos_usb import elegir_puerto, leer_puerto, mensaje_apertura, puertos_di
 
 FASES = {'WAIT', 'COUNT', 'PLAY'}
 ACCIONES = {'COUNT', 'PLAY', 'STOP'}
+ESPERA_SALUDO_S = 8.0
+ESPERA_BOTONES_S = 4.0
 
 
 def abrir_serie(clase, *, port, **opciones):
@@ -194,7 +196,7 @@ class EnlaceESP32:
             self.recibidos.append({'tipo': 'CONECTADO'})
             return
         if c[0] == 'BOOT' and len(c) == 3 and self.listo:
-            self._perder('ESP32 reiniciada o permiso vencido. Pulsa I al reconectar.', ahora)
+            self._perder('ESP32 reiniciada o permiso vencido. Reconectando USB.', ahora)
             return
         if not self.listo or len(c) < 2 or entero(c[1]) != self.sesion:
             return
@@ -211,6 +213,7 @@ class EnlaceESP32:
             self.ultimo_btn = ahora
             if primera:
                 self.mensaje = f'ESP32 conectada en {self.dispositivo}. Botones listos.'
+                logging.info('%s', self.mensaje)
             self.ultimo_rx = ahora
             if primera or mascara != anterior:
                 self.recibidos.append({'tipo': 'BOTONES', 'mascara': mascara})
@@ -289,12 +292,17 @@ class EnlaceESP32:
             if self.serie is None:
                 return self.recibidos
             if not self.listo:
-                # Conservar el puerto durante el arranque. Reabrirlo reiniciaba algunos puentes.
-                if ahora - self.inicio >= 4.0 and not self.firmware_v1:
-                    self.mensaje = f'USB {self.dispositivo} abierto, sin respuesta PB2 a 115200. Revisa el firmware.'
+                # Dejar arrancar la placa antes de volver a abrir el puerto.
+                if not self.firmware_v1 and ahora - self.inicio >= ESPERA_SALUDO_S:
+                    self._perder(f'USB {self.dispositivo}: sin respuesta PB2 a 115200. Reabriendo el puerto.', ahora)
+                    return self.recibidos
                 if ahora - self.ultimo_hello >= .4:
                     self._escribir(f'HELLO {self.sesion} 2\n')
                     self.ultimo_hello = ahora
+                return self.recibidos
+            if (self.con_puntaje and not self.botones_disponibles
+                    and ahora - self.identificado_en >= ESPERA_BOTONES_S):
+                self._perder(f'USB {self.dispositivo}: PB2 sin botones. Reabriendo el puerto.', ahora)
                 return self.recibidos
             if not self.botones_disponibles and ahora - self.identificado_en >= 2:
                 self.mensaje = f'PB2 conectado en {self.dispositivo}, sin mensajes BTN. Revisa el firmware de botones.'
