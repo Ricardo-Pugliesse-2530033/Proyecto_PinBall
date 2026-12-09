@@ -1,0 +1,11 @@
+{
+  "ancho": 1280,
+  "alto": 720,
+  "bolas": 1,
+  "volumen_musica": 0.45,
+  "volumen_efectos": 0.75,
+  "control": {
+    "modo": "esp32",
+    "puerto": "auto"
+  }
+}

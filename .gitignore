@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+*.zip
+*.bin
+*.elf
+*.map
+*.log
+Pinball_UPV_Visual/Raspberry/datos/
+Pinball_UPV_Visual/SHA256SUMS.txt
+Pinball_UPV_Visual/Raspberry/assets/musica/
+Pinball_UPV_Visual/Raspberry/assets/easter_eggs/
+Pinball_UPV_Visual/Raspberry/assets/estrellas/
+Pinball_UPV_Visual/Raspberry/assets/cuenta_audio.wav
