@@ -21,7 +21,7 @@ El instalador comprueba el contenido del ZIP, conserva las partidas y los ajuste
 
 ## Programar la ESP32
 
-Abre `esp32/Pinball_Reflectivo/Pinball_Reflectivo.ino` en Arduino IDE. Selecciona **ESP32 Dev Module**, el puerto de la placa y pulsa **Subir**. Luego conecta la ESP32 a la Raspberry por USB.
+Abre `esp32/Pinball_ESP32/Pinball_ESP32.ino` en Arduino IDE. Selecciona **ESP32 Dev Module**, el puerto de la placa y pulsa **Subir**. Luego conecta la ESP32 a la Raspberry por USB.
 
 | Componente | GPIO |
 | --- | --- |
@@ -35,9 +35,13 @@ Los contactos de los botones cierran a GND. Las señales de entrada del ESP32 so
 
 Para probar el control en banco, deja las electroválvulas sin alimentación y desconecta el aire. Abre el Monitor Serie a 115200 baudios con terminación de línea. `BOTONES`, `SENSORES` y `SERVOS` activan las pruebas individuales. `STOP` finaliza la prueba de los servos. Cierra el monitor antes de conectar la placa al juego.
 
+## Filtro de vibración
+
+El firmware descarta pulsos SW-420 inferiores a 1460 µs y golpes coincidentes entre distintos sensores dentro de 20 ms. Cada canal requiere 720 ms de reposo continuo para rearmarse. Actualiza el firmware y `pinball.py` juntos para conservar la sincronización.
+
 ## Jugar
 
-Abre **Pinball Visual** en el escritorio de la Raspberry. Cuando el enlace con la ESP32 esté listo, pulsa Start. Los servos arrancan cuando la cuenta muestra **1**, barren de 0° a 180° y regresan en 1.111 s por tramo. Al caer la bola, los servos vuelven a 0°. Pulsa **Esc** para cerrar, **F11** para alternar pantalla completa y **M** para silenciar.
+Abre **Pinball Visual** en el escritorio de la Raspberry. Cuando el enlace con la ESP32 esté listo, pulsa Start. Los servos arrancan aproximadamente 4 s después de Start, barren de 0° a 180° y regresan en 1.111 s por tramo. El lanzador se activa al finalizar la cuenta (orden `PLAY`) durante un máximo de 3 s. Con el video de 7 s, el inicio se sincroniza con su duración; sin video se utiliza la cuenta de 5.25 s. Al caer la bola, los servos vuelven a 0°. Pulsa **Esc** para cerrar, **F11** para alternar pantalla completa y **M** para silenciar.
 
 Para revisar la comunicación, cierra el juego y ejecuta:
 
@@ -50,10 +54,10 @@ python3 ~/Pinball_UPV_Visual/Raspberry/probar_usb.py --informe
 | Ruta | Contenido |
 | --- | --- |
 | `Pinball_UPV_Visual/Raspberry/` | Interfaz, lógica de juego, audio y enlace USB |
-| `esp32/Pinball_Reflectivo/` | Firmware de la ESP32 |
+| `esp32/Pinball_ESP32/` | Firmware de la ESP32 |
 | `scripts/empaquetar_raspberry.py` | Construcción del ZIP instalable |
 
-La edición pública usa la cuenta numérica, los tonos y los fondos del programa. Si tienes permiso para usar tus propios recursos, puedes añadirlos a `Pinball_UPV_Visual/Raspberry/assets/` antes de empaquetar. El código busca `cuenta_audio.wav`, `cuenta_gatitos.zip`, pistas MP3 en `musica/`, y clips con su catálogo en `easter_eggs/`.
+La edición pública usa la cuenta numérica, los tonos y los fondos del programa. Si tienes permiso para usar tus propios recursos, puedes añadirlos a `Pinball_UPV_Visual/Raspberry/assets/` antes de empaquetar. El código busca `cuenta_audio.wav`, `cuenta_gatitos.zip`, pistas MP3 en `musica/`, y clips con su catálogo en `easter_eggs/`. El archivo `docs/catalogo-easter-eggs.json` contiene las nueve combinaciones públicas; cópialo como `assets/easter_eggs/catalogo.json` junto con tus recursos autorizados si deseas habilitarlas. El audio `game_over.wav` es opcional y tiene un tono de respaldo.
 
 ## Licencia
 

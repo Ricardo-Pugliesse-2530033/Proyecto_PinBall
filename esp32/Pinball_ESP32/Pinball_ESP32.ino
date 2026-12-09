@@ -78,7 +78,8 @@ constexpr bool SENSOR_HABILITADO[4] = {true, true, true, true}; // false si qued
 constexpr uint16_t PUNTOS_SENSOR[4] = {50, 100, 200, 250};
 constexpr uint32_t REARME_MS = 720;         // Silencio continuo necesario tras un golpe.
 constexpr uint32_t DURACION_TRUE_MS = 150;  // Tiempo del indicador en el Monitor Serie.
-constexpr uint32_t PULSO_MINIMO_US = 0;     // 0 acepta pulsos sin filtrar por duración.
+constexpr uint32_t PULSO_MINIMO_US = 1460;  // Duración mínima activa en DO.
+constexpr uint32_t VENTANA_VIBRACION_US = 20000; // Descarta golpes casi simultáneos en distintos sensores.
 constexpr uint32_t ESPERA_INICIAL_MS = 250; // Mantén quieta la mesa al encender.
 constexpr bool POLARIDAD_AUTOMATICA = true;
 constexpr uint8_t NIVEL_ACTIVO_MANUAL[4] = {LOW, LOW, LOW, LOW};
@@ -148,16 +149,17 @@ class Sensores {
   uint8_t actualizar(uint32_t ahora) {
     uint8_t flancos = 0;
     portENTER_CRITICAL(&muxSensores);
-    const uint64_t ahoraUs = PULSO_MINIMO_US ? esp_timer_get_time() : 0;
+    const uint64_t ahoraUs = esp_timer_get_time();
+    for (Entrada& entrada : entradasSW) {
+      if (entrada.midiendoPulso && ahoraUs - entrada.inicioPulsoUs >= PULSO_MINIMO_US) {
+        entrada.registrarGolpe(entrada.inicioPulsoUs + PULSO_MINIMO_US);
+      }
+    }
     for (int i = 0; i < 4; ++i) {
       Entrada& entrada = entradasSW[i];
-      if (PULSO_MINIMO_US && entrada.midiendoPulso && ahoraUs - entrada.inicioPulsoUs >= PULSO_MINIMO_US) {
-        entrada.registrarGolpe();
-      }
-      if (entrada.pendiente) {
-        flancos |= 1u << i;
-        entrada.pendiente = false;
-      }
+      if (!entrada.pendiente || ahoraUs - entrada.golpeUs < VENTANA_VIBRACION_US) continue;
+      entrada.pendiente = false;
+      if (!hayCoincidencia(i)) flancos |= 1u << i;
     }
     portEXIT_CRITICAL(&muxSensores);
 
@@ -192,9 +194,22 @@ class Sensores {
     uint8_t pin = 0, nivelActivo = LOW;
     bool activa = false, esperandoReposo = false, midiendoPulso = false, pendiente = false;
     uint64_t inicioReposoUs = 0, inicioPulsoUs = 0;
+    uint64_t golpeUs = UINT64_MAX;
 
-    void registrarGolpe();
+    void registrarGolpe(uint64_t instanteUs);
   };
+
+  // Consultar con muxSensores tomado. Cada canal conserva su marca incluso después de evaluarla.
+  bool hayCoincidencia(int canal) const {
+    const uint64_t golpeUs = entradasSW[canal].golpeUs;
+    for (int i = 0; i < 4; ++i) {
+      const uint64_t otroUs = entradasSW[i].golpeUs;
+      if (i == canal || otroUs == UINT64_MAX) continue;
+      const uint64_t separacionUs = golpeUs < otroUs ? otroUs - golpeUs : golpeUs - otroUs;
+      if (separacionUs < VENTANA_VIBRACION_US) return true;
+    }
+    return false;
+  }
 
   static void cambioVibracion(void* dato);
 
@@ -204,7 +219,8 @@ class Sensores {
   uint32_t cambioCaida = 0;
 };
 
-void IRAM_ATTR Sensores::Entrada::registrarGolpe() {
+void IRAM_ATTR Sensores::Entrada::registrarGolpe(uint64_t instanteUs) {
+  golpeUs = instanteUs;
   pendiente = true;
   midiendoPulso = false;
   esperandoReposo = true;
@@ -225,12 +241,12 @@ void IRAM_ATTR Sensores::cambioVibracion(void* dato) {
           entrada.inicioPulsoUs = ahoraUs;
           entrada.midiendoPulso = true;
         } else {
-          entrada.registrarGolpe();
+          entrada.registrarGolpe(ahoraUs);
         }
       }
     } else {
       if (PULSO_MINIMO_US && entrada.midiendoPulso && ahoraUs - entrada.inicioPulsoUs >= PULSO_MINIMO_US) {
-        entrada.registrarGolpe();
+        entrada.registrarGolpe(entrada.inicioPulsoUs + PULSO_MINIMO_US);
       }
       entrada.midiendoPulso = false;
       // Cualquier rebote vuelve a iniciar la ventana de reposo al terminar.
@@ -302,11 +318,13 @@ class Control {
     if (!strcmp(accion,"COUNT")) {
       if (fase!=Fase::ESPERA) return "BAD_STATE";
       detener(); partida=ronda; fase=Fase::CUENTA;
-      salidas[2]=true; desdeLanzador=ahora;
+      desdeCuenta=ahora;
     } else if (!strcmp(accion,"PLAY")) {
       if (partida!=ronda) return "BAD_ROUND";
       if (fase!=Fase::CUENTA) return "BAD_STATE";
       fase=Fase::JUEGO;
+      // No lanzar si la ronda ya termino durante la cuenta.
+      if (!caidaDuranteCuenta) { salidas[2]=true; desdeLanzador=ahora; }
       apagarPaletas(); teclasVigentes=false;
     } else return "BAD_ACTION";
     latir(ahora); return "OK";
@@ -314,7 +332,7 @@ class Control {
   void botones(uint8_t mascara) { botonesCrudos=mascara & 3; }
   bool servosEnPartida(uint32_t ahora) const {
     return fase != Fase::ESPERA && !caidaDuranteCuenta &&
-           uint32_t(ahora - desdeLanzador) >= RETARDO_SERVOS_DESDE_COUNT_MS;
+           uint32_t(ahora - desdeCuenta) >= RETARDO_SERVOS_DESDE_COUNT_MS;
   }
   void teclas(uint8_t mascara, uint32_t ahora) {
     if (!vinculado || fase!=Fase::JUEGO || mascara>3) return;
@@ -324,7 +342,7 @@ class Control {
     // Restas unsigned: también funcionan cuando millis() da la vuelta.
     if (vinculado && uint32_t(ahora-latido)>=TIEMPO_SIN_PC_MS) desconectar();
     if (!vinculado) return;
-    // El pulso empieza con COUNT (Start), no vuelve a dispararse con PLAY.
+    // El pulso empieza al aceptar PLAY; COUNT solo prepara la ronda.
     if (salidas[2] && uint32_t(ahora-desdeLanzador)>=PULSO_LANZADOR_MS) salidas[2]=false;
     if (fase!=Fase::JUEGO) return;
     bool remotasVigentes=teclasVigentes && uint32_t(ahora-desdeTeclas)<TIEMPO_SIN_TECLAS_MS;
@@ -351,7 +369,7 @@ class Control {
   }
   uint8_t limites() const { return (limite[0]?1:0)|(limite[1]?2:0); }
  private:
-  uint32_t latido=0, desdeTeclas=0, desdePaleta[2]={0,0}, desdeLanzador=0;
+  uint32_t latido=0, desdeTeclas=0, desdePaleta[2]={0,0}, desdeLanzador=0, desdeCuenta=0;
   uint8_t teclasCrudas=0, botonesCrudos=0;
   bool teclasVigentes=false, liberado[2]={false,false};
 };

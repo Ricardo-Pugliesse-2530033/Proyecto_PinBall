@@ -29,7 +29,8 @@ from instancia import bloquear
 from pantalla_retro import EfectoPuntos, Pantalla, TAMANO, encajar
 
 BASE = Path(__file__).resolve().parent
-# La ESP32 suelta el lanzador tras 3 s y empieza el barrido 2.5 s después de COUNT.
+# COUNT prepara la ronda; PLAY activa el lanzador durante un maximo de 3 s.
+# El barrido sigue empezando 2.5 s despues de COUNT.
 LANZAR_EN_S = 1.5
 MASCARA_LANZADOR = 1 << 2
 
@@ -90,6 +91,8 @@ class Aplicacion:
         self.record_path = Path(record_path) if record_path else BASE / 'datos/record.json'
         self.record_antes = leer_record(self.record_path)
         self.partida = Partida(record=self.record_antes)
+        if self.pantalla.gatitos is not None:
+            self.partida.duracion_video = self.pantalla.gatitos.hasta - self.pantalla.gatitos.inicio
         self.partida.entro_en = time.monotonic()
         self.secreto = EasterEgg(BASE / 'assets' / 'easter_eggs')
         self.efecto = EfectoPuntos()
@@ -187,7 +190,7 @@ class Aplicacion:
                 self.accion('VOLVER', ahora)
                 logging.info('Cuenta cancelada antes de activar el lanzador.')
             elif not self.pidio_lanzador and transcurrido >= LANZAR_EN_S and self.listo_para_inicio():
-                # COUNT acciona IN3 una sola vez. La ESP32 controla sus 3 s de pulso.
+                # COUNT prepara la ronda y los servos; el lanzador espera PLAY.
                 self.pidio_lanzador = self.enlace.ordenar('COUNT', self.ronda_usb)
             elif (termino_cuenta and not self.pidiendo_juego and self.enlace.fase == 'COUNT'
                     and self.enlace.ronda == self.ronda_usb and not self.enlace.tiene_orden('COUNT')

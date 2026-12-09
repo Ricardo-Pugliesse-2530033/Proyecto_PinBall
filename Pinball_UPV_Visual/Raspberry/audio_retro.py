@@ -56,7 +56,15 @@ class Audio:
                 pulsos = ((440, .12), (0, .88)) * 5 + ((880, .22),)
                 self.intro = sintetizar(pulsos, .65)
             self.bono = sintetizar(((740, .064), (988, .066), (1319, .18)), .88)
-            self.fin = sintetizar(((415, .12), (311, .13), (208, .36)), .72)
+            ruta_fin = ASSETS / 'game_over.wav'
+            if ruta_fin.is_file():
+                try:
+                    self.fin = pygame.mixer.Sound(str(ruta_fin))
+                except (OSError, pygame.error):
+                    logging.warning('No se pudo cargar game_over.wav; se usará el tono de respaldo.')
+                    self.fin = sintetizar(((415, .12), (311, .13), (208, .36)), .72)
+            else:
+                self.fin = sintetizar(((415, .12), (311, .13), (208, .36)), .72)
             for sonido in (self.intro, self.bono, self.fin):
                 sonido.set_volume(self.volumen_efectos)
             self.disponible = True

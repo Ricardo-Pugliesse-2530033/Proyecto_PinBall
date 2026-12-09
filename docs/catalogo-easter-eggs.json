@@ -1,0 +1,173 @@
+[
+  {
+    "nombre": "Truco Galbán",
+    "combinacion": [
+      [
+        1,
+        6
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        2,
+        9
+      ]
+    ],
+    "video": "galban.zip",
+    "audio": "galban.ogg"
+  },
+  {
+    "nombre": "Truco Buzz Lightyear",
+    "combinacion": [
+      [
+        1,
+        9
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "video": "buzz.zip",
+    "audio": "buzz.ogg"
+  },
+  {
+    "nombre": "Ángel",
+    "combinacion": [
+      [
+        1,
+        6
+      ],
+      [
+        4,
+        7
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "video": "angel.zip",
+    "audio": "angel.ogg"
+  },
+  {
+    "nombre": "Regresa Valeria",
+    "combinacion": [
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        10
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    "video": "valeria.zip",
+    "audio": "valeria.ogg"
+  },
+  {
+    "nombre": "Montapuercos",
+    "combinacion": [
+      [
+        1,
+        7
+      ],
+      [
+        4,
+        7
+      ],
+      [
+        2,
+        7
+      ]
+    ],
+    "video": "montapuercos.zip",
+    "audio": "montapuercos.ogg"
+  },
+  {
+    "nombre": "Beto y sus 100 novias",
+    "combinacion": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        9
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    "video": "beto.zip",
+    "audio": "beto.ogg"
+  },
+  {
+    "nombre": "Leclerc",
+    "combinacion": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    "video": "leclerc.zip",
+    "audio": "leclerc.ogg"
+  },
+  {
+    "nombre": "Truco Paulo",
+    "combinacion": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    "video": "paulo.zip",
+    "audio": "paulo.ogg"
+  },
+  {
+    "nombre": "Mecorrito",
+    "combinacion": [
+      [
+        1,
+        6
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        2,
+        6
+      ]
+    ],
+    "video": "mecorrito.zip",
+    "audio": "mecorrito.ogg"
+  }
+]
